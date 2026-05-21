@@ -1,36 +1,132 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LimitPages
+
+极简高性能的浏览器起始页，聚焦快速访问与个性化管理。
+
+## Tech Stack
+
+- **Framework**: Next.js 15 (App Router)
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS v4 + shadcn/ui
+- **Database**: SQLite + Prisma ORM
+- **Icons**: Lucide React
+- **Animation**: Framer Motion
+- **Deployment**: Vercel
+
+## Features
+
+- 可视化配置搜索框，支持多个搜索引擎（Google, Bing, 百度, DuckDuckGo）
+- 自定义搜索引擎（添加、编辑、删除）
+- 多级展开目录 + 网页列表
+- 右键菜单（添加目录/网址、重命名、删除）
+- 玻璃拟态暗色 UI 设计
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 18+
+- pnpm
+
+### Installation
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Database Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+# Initialize database
+pnpm db:push
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+# Seed with default data
+pnpm db:seed
+```
 
-## Learn More
+### Development
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+pnpm dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deployment to Vercel
 
-## Deploy on Vercel
+For production deployment with persistent data, you have two options:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Option 1: Turso SQLite (Recommended)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Create a Turso database:
+
+```bash
+curl -L https://libsql.org/turso-install.sh | sh
+turso db create limit-pages
+turso db show limit-pages --url
+```
+
+2. Get the auth token from Turso dashboard
+
+3. Set environment variables in Vercel:
+   - `DATABASE_URL` = `libsql://<your-db>.turso.io?authToken=<your-token>`
+
+4. Update `prisma/schema.prisma`:
+
+```prisma
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+```
+
+Change to:
+
+```prisma
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+```
+
+Install Turso adapter:
+
+```bash
+pnpm add @prisma/adapter-libsql @libsql/client
+```
+
+Update `src/lib/db.ts`:
+
+```typescript
+import { PrismaClient } from "@prisma/client";
+import { PrismaLibSQL } from "@prisma/adapter-libsql";
+import { createClient } from "@libsql/client";
+
+const libsql = createClient({
+  url: process.env.DATABASE_URL!,
+});
+
+const adapter = new PrismaLibSQL(libsql);
+const prisma = new PrismaClient({ adapter });
+```
+
+### Option 2: Vercel Postgres
+
+Use `@vercel/postgres` adapter with Prisma for a traditional SQL database.
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/engines` | List all search engines |
+| POST | `/api/engines` | Create a search engine |
+| PUT | `/api/engines/[id]` | Update a search engine |
+| DELETE | `/api/engines/[id]` | Delete a search engine |
+| GET | `/api/bookmarks` | Get all bookmarks (tree) |
+| POST | `/api/bookmarks` | Create a bookmark |
+| PUT | `/api/bookmarks/[id]` | Update a bookmark |
+| DELETE | `/api/bookmarks/[id]` | Delete a bookmark |
+| PATCH | `/api/bookmarks/[id]/expand` | Toggle expand state |

@@ -1,0 +1,35 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model SearchEngine {
+  id        String   @id @default(cuid())
+  name      String
+  url       String
+  icon      String?
+  color     String?
+  isDefault Boolean  @default(false)
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Bookmark {
+  id         String     @id @default(cuid())
+  type       String
+  name       String
+  url        String?
+  iconUrl    String?
+  order      Int        @default(0)
+  isExpanded Boolean    @default(false)
+  parentId   String?
+  parent     Bookmark?  @relation("BookmarkTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children   Bookmark[] @relation("BookmarkTree")
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+}
